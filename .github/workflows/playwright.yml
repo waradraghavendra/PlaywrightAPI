@@ -5,10 +5,6 @@ on:
   pull_request:
     branches: [ main, master ]
 
-  # 2. Scheduled nightly regression run (2:00 AM UTC daily)
-  # schedule:
-  #   - cron: '0 2 * * *'  
-
   workflow_dispatch:
     inputs:
       browser:
