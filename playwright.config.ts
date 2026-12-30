@@ -2,7 +2,16 @@ import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ path: path.resolve(__dirname, '.env') });
+// 1. Determine target environment (defaults to 'dev')
+const targetEnv = process.env.TEST_ENV || 'dev';
+
+// 2. Load the matching .env file (existing shell/CI vars take priority)
+dotenv.config({ path: path.resolve(__dirname, `.env.${targetEnv}`) });
+
+// 3. Optional: Fail fast if a required variable is missing
+if (!process.env.API_BASE_URL) {
+  throw new Error(`API_BASE_URL is not defined for TEST_ENV="${targetEnv}"`);
+}
 
 /**
  * See https://playwright.dev/docs/test-configuration.

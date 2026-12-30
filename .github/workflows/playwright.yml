@@ -4,6 +4,11 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+
+  # 2. Scheduled nightly regression run (2:00 AM UTC daily)
+  # schedule:
+  #   - cron: '0 2 * * *'  
+
   workflow_dispatch:
     inputs:
       browser:
@@ -15,6 +20,16 @@ on:
           - firefox
           - webkit
         default: chromium
+
+      env:
+        description: 'Target test environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - dev
+          - qa
+          - uat    
 jobs:
   test:
     timeout-minutes: 60
@@ -30,9 +45,25 @@ jobs:
       run: npx playwright install --with-deps ${{ inputs.browser || 'chromium' }}
     - name: Run Playwright tests
       run: npx playwright test --project=${{ inputs.browser || 'chromium' }}
-    - uses: actions/upload-artifact@v4
+      env:
+          # Uses manual dropdown choice if triggered via workflow_dispatch, otherwise defaults to 'staging'
+          TEST_ENV: ${{ inputs.env || 'qa' }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+
+    # Upload HTML report (includes screenshots/traces if configured in playwright.config.ts)
+    - name: Upload Playwright HTML Report
+      uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
-        name: playwright-report
+        name: playwright-report-${{ inputs.env || 'staging' }}
         path: playwright-report/
-        retention-days: 30
+        retention-days: 14
+
+    # Optional: Upload raw test-results (traces, videos, screenshots) only when tests fail
+    - name: Upload Failed Test Traces & Videos
+      uses: actions/upload-artifact@v4
+      if: failure()
+      with:
+        name: test-results-${{ inputs.env || 'staging' }}
+        path: test-results/
+        retention-days: 7
