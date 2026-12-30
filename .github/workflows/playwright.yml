@@ -18,14 +18,14 @@ on:
         default: chromium
 
       env:
-        description: 'Target test environment'
+        description: Target test environment
         required: true
-        default: 'qa'
+        default: qa
         type: choice
         options:
           - dev
           - qa
-          - uat    
+          - uat
 jobs:
   test:
     timeout-minutes: 60
@@ -42,8 +42,9 @@ jobs:
     - name: Run Playwright tests
       run: npx playwright test --project=${{ inputs.browser || 'chromium' }}
       env:
-          # Uses manual dropdown choice if triggered via workflow_dispatch, otherwise defaults to 'staging'
+          # Uses the manual environment choice, defaulting to qa for other triggers.
           TEST_ENV: ${{ inputs.env || 'qa' }}
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://api.github.com' }}
           API_TOKEN: ${{ secrets.API_TOKEN }}
 
     # Upload HTML report (includes screenshots/traces if configured in playwright.config.ts)
@@ -51,7 +52,7 @@ jobs:
       uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
-        name: playwright-report-${{ inputs.env || 'staging' }}
+        name: playwright-report-${{ inputs.env || 'qa' }}
         path: playwright-report/
         retention-days: 14
 
@@ -60,6 +61,6 @@ jobs:
       uses: actions/upload-artifact@v4
       if: failure()
       with:
-        name: test-results-${{ inputs.env || 'staging' }}
+        name: test-results-${{ inputs.env || 'qa' }}
         path: test-results/
         retention-days: 7
